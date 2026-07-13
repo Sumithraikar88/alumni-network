@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs - AlumniConnect</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">AlumniConnect</a>
+        <ul class="nav-links" id="nav-links"></ul>
+    </nav>
+
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h1>Job Board</h1>
+            <button class="btn btn-primary" onclick="document.getElementById('job-form').classList.toggle('hidden')">+ Post Job</button>
+        </div>
+
+        <div id="job-form" class="card hidden" style="margin-bottom:1.5rem;">
+            <h3>Post a Job</h3>
+            <div class="form-group">
+                <label>Job Title</label>
+                <input type="text" id="j-title" required>
+            </div>
+            <div class="form-group">
+                <label>Company</label>
+                <input type="text" id="j-company" required>
+            </div>
+            <div style="display:flex;gap:1rem;">
+                <div class="form-group" style="flex:1;">
+                    <label>Location</label>
+                    <input type="text" id="j-location">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>Type</label>
+                    <select id="j-type">
+                        <option>Full-time</option>
+                        <option>Part-time</option>
+                        <option>Internship</option>
+                        <option>Contract</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="j-desc" rows="2"></textarea>
+            </div>
+            <button class="btn btn-success" onclick="postJob()">Post Job</button>
+        </div>
+
+        <div class="grid" id="jobs-list"></div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        const user = getUser();
+        if (!user) window.location.href = '/login.html';
+
+        async function loadJobs() {
+            try {
+                const jobs = await api('/api/jobs');
+                const container = document.getElementById('jobs-list');
+                if (!jobs.length) { container.innerHTML = '<p style="grid-column:1/-1;color:var(--secondary);">No jobs posted yet.</p>'; return; }
+                container.innerHTML = jobs.map(j => `
+                    <div class="card">
+                        <h3>${j.title}</h3>
+                        <p style="color:var(--primary);font-weight:600;">${j.company}</p>
+                        <div style="margin:0.5rem 0;">
+                            <span class="badge badge-primary">${j.job_type || 'Full-time'}</span>
+                            <span class="badge badge-warning">${j.location || 'Remote'}</span>
+                        </div>
+                        <p style="font-size:0.9rem;">${j.description || ''}</p>
+                        <small style="color:var(--secondary);">Posted by ${j.poster} on ${new Date(j.created_at).toLocaleDateString()}</small>
+                    </div>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+
+        async function postJob() {
+            const data = {
+                title: document.getElementById('j-title').value,
+                company: document.getElementById('j-company').value,
+                location: document.getElementById('j-location').value,
+                type: document.getElementById('j-type').value,
+                description: document.getElementById('j-desc').value,
+                posted_by: user.id
+            };
+            try {
+                await api('/api/jobs', { method: 'POST', body: JSON.stringify(data) });
+                document.getElementById('job-form').classList.add('hidden');
+                ['j-title','j-company','j-location','j-desc'].forEach(id => document.getElementById(id).value = '');
+                loadJobs();
+            } catch(err) { alert(err.message); }
+        }
+
+        loadJobs();
+    </script>
+</body>
+</html>

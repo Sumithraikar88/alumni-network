@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Directory - AlumniConnect</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">AlumniConnect</a>
+        <ul class="nav-links" id="nav-links"></ul>
+    </nav>
+
+    <div class="container">
+        <h1 style="margin-bottom:1rem;">Alumni Directory</h1>
+
+        <div class="card" style="padding:1rem;">
+            <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+                <input type="text" id="search" placeholder="Search by name, company..." style="flex:1;min-width:200px;padding:0.6rem;border:1px solid var(--border);border-radius:0.5rem;">
+                <select id="filter-dept" style="padding:0.6rem;border-radius:0.5rem;border:1px solid var(--border);">
+                    <option value="">All Departments</option>
+                    <option>Computer Science</option>
+                    <option>Information Technology</option>
+                    <option>Electronics</option>
+                    <option>Mechanical</option>
+                    <option>Civil</option>
+                    <option>MBA</option>
+                </select>
+                <input type="number" id="filter-batch" placeholder="Batch Year" style="padding:0.6rem;border-radius:0.5rem;border:1px solid var(--border);width:120px;">
+                <button class="btn btn-primary" onclick="loadAlumni()">Search</button>
+            </div>
+        </div>
+
+        <div class="grid" id="alumni-list"></div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        if (!getUser()) window.location.href = '/login.html';
+
+        async function loadAlumni() {
+            const params = new URLSearchParams();
+            const search = document.getElementById('search').value;
+            const dept = document.getElementById('filter-dept').value;
+            const batch = document.getElementById('filter-batch').value;
+            if (search) params.append('search', search);
+            if (dept) params.append('department', dept);
+            if (batch) params.append('batch', batch);
+
+            try {
+                const alumni = await api('/api/alumni?' + params.toString());
+                const container = document.getElementById('alumni-list');
+                if (!alumni.length) {
+                    container.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--secondary);">No alumni found.</p>';
+                    return;
+                }
+                container.innerHTML = alumni.map(a => `
+                    <div class="card">
+                        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:0.75rem;">
+                            <div class="avatar" style="width:50px;height:50px;font-size:1.2rem;">${a.name.charAt(0)}</div>
+                            <div>
+                                <h3 style="font-size:1.1rem;">${a.name}</h3>
+                                <span class="badge badge-primary">${a.department}</span>
+                                <span class="badge badge-success">Batch ${a.batch}</span>
+                            </div>
+                        </div>
+                        <p style="color:var(--secondary);font-size:0.9rem;"><strong>${a.designation || 'Alumni'}</strong> at ${a.company || 'Unknown'}</p>
+                        <p style="color:var(--secondary);font-size:0.85rem;margin-top:0.5rem;">${a.location || ''}</p>
+                        <p style="margin-top:0.5rem;font-size:0.9rem;">${a.bio?.substring(0,80) || ''}...</p>
+                    </div>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+        loadAlumni();
+    </script>
+</body>
+</html>

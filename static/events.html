@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Events - AlumniConnect</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">AlumniConnect</a>
+        <ul class="nav-links" id="nav-links"></ul>
+    </nav>
+
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h1>Events</h1>
+            <button class="btn btn-primary" onclick="document.getElementById('event-form').classList.toggle('hidden')">+ Create Event</button>
+        </div>
+
+        <div id="event-form" class="card hidden" style="margin-bottom:1.5rem;">
+            <h3>Create New Event</h3>
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="e-title" required>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="e-desc" rows="2"></textarea>
+            </div>
+            <div style="display:flex;gap:1rem;">
+                <div class="form-group" style="flex:1;">
+                    <label>Date</label>
+                    <input type="date" id="e-date" required>
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>Venue</label>
+                    <input type="text" id="e-venue">
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="createEvent()">Publish Event</button>
+        </div>
+
+        <div id="events-list"></div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        const user = getUser();
+        if (!user) window.location.href = '/login.html';
+
+        async function loadEvents() {
+            try {
+                const events = await api('/api/events');
+                const container = document.getElementById('events-list');
+                if (!events.length) { container.innerHTML = '<p style="color:var(--secondary);">No events yet.</p>'; return; }
+                container.innerHTML = events.map(e => `
+                    <div class="card" style="margin-bottom:1rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:start;">
+                            <div>
+                                <h3>${e.title}</h3>
+                                <p style="color:var(--secondary);margin:0.25rem 0;">${e.event_date} | ${e.venue || 'TBA'}</p>
+                                <p>${e.description || ''}</p>
+                                <small style="color:var(--secondary);">Created by ${e.creator}</small>
+                            </div>
+                            <div style="text-align:right;">
+                                <span class="badge badge-primary" id="rsvp-count-${e.id}">Loading...</span><br><br>
+                                <button class="btn btn-primary" onclick="rsvp(${e.id})">RSVP</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                events.forEach(e => loadRsvpCount(e.id));
+            } catch(e) { console.error(e); }
+        }
+
+        async function loadRsvpCount(eventId) {
+            try {
+                const res = await api(`/api/events/${eventId}/rsvps`);
+                const el = document.getElementById(`rsvp-count-${eventId}`);
+                if (el) el.textContent = `${res.count} Going`;
+            } catch(e) {}
+        }
+
+        async function rsvp(eventId) {
+            try {
+                await api(`/api/events/${eventId}/rsvp`, {
+                    method: 'POST',
+                    body: JSON.stringify({ user_id: user.id })
+                });
+                alert('RSVP successful!');
+                loadRsvpCount(eventId);
+            } catch(err) {
+                alert(err.message || 'Already RSVPed or error');
+            }
+        }
+
+        async function createEvent() {
+            const data = {
+                title: document.getElementById('e-title').value,
+                description: document.getElementById('e-desc').value,
+                date: document.getElementById('e-date').value,
+                venue: document.getElementById('e-venue').value,
+                created_by: user.id
+            };
+            try {
+                await api('/api/events', { method: 'POST', body: JSON.stringify(data) });
+                document.getElementById('event-form').classList.add('hidden');
+                document.querySelectorAll('#event-form input, #event-form textarea').forEach(i => i.value = '');
+                loadEvents();
+            } catch(err) { alert(err.message); }
+        }
+
+        loadEvents();
+    </script>
+</body>
+</html>

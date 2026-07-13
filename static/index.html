@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlumniConnect - Home</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">AlumniConnect</a>
+        <ul class="nav-links" id="nav-links"></ul>
+    </nav>
+
+    <div class="hero">
+        <h1>Welcome to AlumniConnect</h1>
+        <p>Connect with your college alumni network. Discover events, explore job opportunities, and stay in touch with your batchmates.</p>
+        <a href="/register.html" class="btn btn-primary" style="font-size:1.1rem;padding:0.75rem 2rem;">Join Network</a>
+    </div>
+
+    <div class="container">
+        <div class="stats-grid" id="stats"></div>
+        <h2 style="margin-bottom:1rem;">Recent Events</h2>
+        <div class="grid" id="recent-events"></div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        async function loadStats() {
+            try {
+                const stats = await api('/api/admin/stats');
+                document.getElementById('stats').innerHTML = `
+                    <div class="stat-card"><h3>${stats.total_alumni}</h3><p>Alumni</p></div>
+                    <div class="stat-card"><h3>${stats.events}</h3><p>Events</p></div>
+                    <div class="stat-card"><h3>${stats.jobs}</h3><p>Job Postings</p></div>
+                `;
+            } catch(e) { console.error(e); }
+        }
+        async function loadEvents() {
+            try {
+                const events = await api('/api/events');
+                const container = document.getElementById('recent-events');
+                container.innerHTML = events.slice(0,3).map(e => `
+                    <div class="card">
+                        <h3>${e.title}</h3>
+                        <p style="color:var(--secondary);margin:0.5rem 0;">${e.event_date} | ${e.venue}</p>
+                        <p>${e.description?.substring(0,100) || ''}...</p>
+                    </div>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+        loadStats(); loadEvents();
+    </script>
+</body>
+</html>

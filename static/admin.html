@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - AlumniConnect</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">AlumniConnect</a>
+        <ul class="nav-links" id="nav-links"></ul>
+    </nav>
+
+    <div class="container">
+        <h1 style="margin-bottom:1.5rem;">Admin Dashboard</h1>
+
+        <div class="stats-grid" id="admin-stats"></div>
+
+        <div class="card">
+            <h2 style="margin-bottom:1rem;">Pending Alumni Approvals</h2>
+            <div id="alert-box" class="alert hidden"></div>
+            <div id="pending-list">
+                <p style="color:var(--secondary);">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        const user = getUser();
+        if (!user || user.role !== 'admin') {
+            alert('Access denied');
+            window.location.href = '/';
+        }
+
+        async function loadStats() {
+            try {
+                const s = await api('/api/admin/stats');
+                document.getElementById('admin-stats').innerHTML = `
+                    <div class="stat-card"><h3>${s.total_alumni}</h3><p>Approved Alumni</p></div>
+                    <div class="stat-card"><h3>${s.pending}</h3><p>Pending</p></div>
+                    <div class="stat-card"><h3>${s.events}</h3><p>Total Events</p></div>
+                    <div class="stat-card"><h3>${s.jobs}</h3><p>Job Postings</p></div>
+                `;
+            } catch(e) { console.error(e); }
+        }
+
+        async function loadPending() {
+            try {
+                const list = await api('/api/admin/pending');
+                const container = document.getElementById('pending-list');
+                if (!list.length) { container.innerHTML = '<p style="color:var(--secondary);">No pending approvals.</p>'; return; }
+
+                let html = '<table><thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Batch</th><th>Company</th><th>Action</th></tr></thead><tbody>';
+                html += list.map(u => `
+                    <tr>
+                        <td>${u.name}</td>
+                        <td>${u.email}</td>
+                        <td>${u.department}</td>
+                        <td>${u.batch}</td>
+                        <td>${u.company || '-'}</td>
+                        <td><button class="btn btn-success" onclick="approve(${u.id})">Approve</button></td>
+                    </tr>
+                `).join('');
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch(e) { console.error(e); }
+        }
+
+        async function approve(id) {
+            try {
+                await api(`/api/admin/approve/${id}`, { method: 'POST' });
+                showAlert('alert-box', 'Alumni approved successfully!', 'success');
+                loadStats(); loadPending();
+            } catch(err) {
+                showAlert('alert-box', err.message, 'error');
+            }
+        }
+
+        loadStats(); loadPending();
+    </script>
+</body>
+</html>
